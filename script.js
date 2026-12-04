@@ -454,6 +454,10 @@ const initShowMorePublications = () => {
 // Research Themes & Projects (data in projects.js)
 // ============================================
 const LINK_ICONS = { app: '🗺️', code: '💻', data: '🗂️', post: '📣', doc: '📄' };
+
+// Display settings for the Projects tab
+const SHOW_PROJECT_TEAM = false; // true = show the "Team:" line in each project panel
+const ONGOING_PREVIEW_COUNT = 4; // ongoing cards shown, followed by a "…" more-coming card
 const projectFilter = { theme: null, method: null };
 let visibleProjects = [];
 
@@ -599,6 +603,18 @@ const buildProjectCard = (project, index) => {
     return card;
 };
 
+// "…" card after the ongoing projects: signals that more projects are coming (not clickable)
+const buildMoreComingCard = (index) => {
+    const card = document.createElement('div');
+    card.className = 'proj-card proj-card-coming';
+    card.setAttribute('role', 'note');
+    card.innerHTML = `
+        <span class="proj-coming-dots" aria-hidden="true">…</span>
+        <span class="proj-coming-label">More projects coming soon</span>`;
+    animateIn(card, index);
+    return card;
+};
+
 const renderProjects = () => {
     if (typeof PROJECTS === 'undefined') return;
     renderFilters();
@@ -619,7 +635,10 @@ const renderProjects = () => {
         const grid = document.getElementById(gridId);
         if (!group || !grid) return;
         grid.innerHTML = '';
-        list.forEach((project, index) => grid.appendChild(buildProjectCard(project, index)));
+        const isOngoing = gridId === 'ongoingGrid';
+        const shown = isOngoing ? list.slice(0, ONGOING_PREVIEW_COUNT) : list;
+        shown.forEach((project, index) => grid.appendChild(buildProjectCard(project, index)));
+        if (isOngoing && list.length > ONGOING_PREVIEW_COUNT) grid.appendChild(buildMoreComingCard(shown.length));
         group.hidden = list.length === 0;
     });
     // Interactive web maps (links open in a new tab)
@@ -794,7 +813,11 @@ const openProject = (id) => {
                 ${!isPublished ? '<span class="proj-status-tag">Ongoing</span>' : ''}
             </div>
             <h2 class="proj-modal-title" id="projModalTitle">${escapeHtml(project.title)}</h2>
-            <p class="proj-team"><strong>Team:</strong> ${project.team.map(escapeHtml).join(', ')}</p>
+            ${
+                SHOW_PROJECT_TEAM // hidden for now; set SHOW_PROJECT_TEAM = true to show team members again
+                    ? `<p class="proj-team"><strong>Team:</strong> ${project.team.map(escapeHtml).join(', ')}</p>`
+                    : ''
+            }
             <div class="proj-description">${renderDescription(project.description)}</div>
             ${pubs}
             ${links}
